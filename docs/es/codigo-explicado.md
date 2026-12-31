@@ -8,7 +8,7 @@ Para quien no está familiarizado con Python. No hace falta saber programar: la 
 
 - Cada bloque de código es un trozo del programa real, con sus números de línea. La tabla de debajo explica cada línea.
 - El código está en inglés, como es habitual en el sector. Al presentar cada función o variable se explica qué significa.
-- Los números corresponden a la versión 1.4. Si añades o quitas líneas, dejarán de coincidir.
+- Los números corresponden a las versiones 1.4 y 1.5, que tienen este archivo igual. Si añades o quitas líneas, dejarán de coincidir.
 - Si solo quieres entender la idea, lee «Ajustes», `evaluate` y `check`. Las partes marcadas como **avanzado** se pueden saltar.
 
 ## Lo mínimo de Python

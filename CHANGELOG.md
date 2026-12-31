@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5 (unreleased)
+
+- New optional window (`window.cmd`): current status, speed and latency charts of the last 24 hours, problems and restarts.
+- Buttons to check the connection or restart the router on demand. Manual restarts count towards the limits.
+
 ## v1.4 (2026-12-31)
 
 - The installer detects other TP-Link and Mercusys routers supported by the library, not only the 4G models.

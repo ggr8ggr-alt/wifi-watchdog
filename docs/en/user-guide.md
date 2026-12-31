@@ -26,6 +26,18 @@ When it suggests the right value, just press Enter. If the router is not one of 
 
 The language applies to the installer and to `status.cmd`. The log is always written in English. To change the language, run `install.cmd` again.
 
+## Window
+
+Open `window.cmd`. It is optional: monitoring goes on if you close it.
+
+- **Status:** how the connection is doing, according to the last check. "No recent checks" means there were none in the last 15 minutes.
+- **Charts:** speed and latency over the last 24 hours. Move the mouse over them to see each measurement. Gaps are periods without measurements, and the dashed line is a restart.
+- **Problems and restarts:** the log lines that are not `GOOD`.
+- **Check now:** measures at once, without restarting or writing it in the log.
+- **Restart router:** asks for confirmation and restarts without waiting for 3 failures. It counts towards the restart limits, and you must wait 10 minutes between restarts. It is not shown if you chose to only monitor.
+
+It updates itself every 30 seconds.
+
 ## Where to find the log
 
 Every automatic check, restart and error is written to this file, which opens in Notepad:
@@ -112,9 +124,11 @@ They are at the top of `wifi_watchdog.py`.
 |---|---|
 | `install.cmd` | Installs, or repeats the installation. Use it if you change the router password, the Wi-Fi name or the router, or if you move the folder. |
 | `status.cmd` | Immediate test and latest checks. |
+| `window.cmd` | Opens the window with the status and the charts. |
 | `uninstall.cmd` | Removes the task, the settings, the saved password and the logs. Copy the log first if you want to keep it. |
 | `wifi_watchdog.py` | The program and its settings. |
 | `messages.py` | The texts in English and Spanish. |
+| `window.py`, `log_reader.py` | The window and the log reader. |
 
 The router password is stored encrypted with your Windows user account, next to the logs. The language, the Wi-Fi name and the router address are in `config.json`, in that same folder.
 

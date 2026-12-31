@@ -28,9 +28,12 @@ flowchart TD
 |---|---|
 | `install.cmd` | Finds Python 3.10 or later, creates the `venv` environment, installs the library from `requirements.txt` in it and runs `wifi_watchdog.py install`. |
 | `status.cmd` | Runs `wifi_watchdog.py status` and shows the last 20 lines of `watchdog.log`. |
+| `window.cmd` | Opens `window.py` with `pythonw.exe`, without a console. |
 | `uninstall.cmd` | Does not use Python: removes the Windows task and the whole data folder. |
 | `wifi_watchdog.py` | Contains the settings and all the logic. |
 | `messages.py` | The texts of the installer and `status.cmd` in both languages. Loaded by `wifi_watchdog.py` at start-up. |
+| `window.py` | The window, made with Tkinter, which comes with Python. It uses the functions in `wifi_watchdog.py` to measure and restart. |
+| `log_reader.py` | Turns each line of the log into a dictionary for the window. |
 
 **Data folder:** `%LOCALAPPDATA%\wifi-watchdog`
 
@@ -39,8 +42,8 @@ flowchart TD
 | `venv` | A dedicated Python with the `tplinkrouterc6u` 5.49.0 library, separate from the rest of the system. Created by `install.cmd`. |
 | `config.json` | Language, Wi-Fi name, router address and port, and whether to restart it. Written by `install()` and read at start-up. It is kept out of the code so that no personal data is uploaded to GitHub. |
 | `credentials.bin` | Router user name, password, client type and identity, encrypted. It doesn't exist when only monitoring. Written by `install_restart()` and read by `restart_router()`. |
-| `state.json` | The memory between runs. Used by `check()` and `install()`. |
-| `watchdog.log` | The history. Written by `log()` and shown by `status.cmd`. |
+| `state.json` | The memory between runs. Used by `check()`, `install()` and the window. |
+| `watchdog.log` | The history. Written by `log()` and shown by `status.cmd` and the window. |
 
 They are kept apart so that you can edit or copy the program without touching the password or the history. The Windows task stores the full path of the script: if you move its folder, you have to install again.
 
@@ -127,6 +130,19 @@ Details that don't fit in the diagram:
 | `read_json()`, `save_json()` | Read and write `state.json` and `config.json`. If the state file is missing or damaged, it starts from scratch. |
 | `log()` | Adds a dated line to the log and rotates it above 1 MB. |
 | `start()`, `output()`, `powershell()` | Run Windows programs without showing a window and collect their output. |
+
+### Window
+
+| Function | What it does |
+|---|---|
+| `parse_line()`, `read_log()` | Read the log and turn each line into a dictionary. |
+| `current_status()` | Decides which status to show, from the last check. |
+| `Chart` | Draws one chart. Leaves gaps where there were no measurements. |
+| `check_now()` | Measures with `measure()` and `evaluate()`, without logging the result or touching the memory. |
+| `restart_now()` | Saves the attempt in `state.json` and calls `restart_router()`. That way the task waits for the router to boot and counts it in its limits. |
+| `Window` | Puts everything in place and reads the log again every 30 seconds. |
+
+Measuring takes about a minute, so the buttons work in a second thread and leave the result in a queue that the window checks. Otherwise it would freeze.
 
 ## 6. The memory: `state.json`
 
