@@ -1,6 +1,7 @@
 """Tests of the logic: they do not touch the network, the router or Windows."""
 import json
 import re
+import sys
 
 import pytest
 
@@ -159,6 +160,14 @@ def test_never_restarts_in_a_loop(watchdog):
     assert [watchdog(5, bad) for _ in range(24 * 12)][-1] == ww.MAX_RESTARTS_PER_DAY
 
 
+def test_only_monitor_never_restarts(watchdog, monkeypatch):
+    monkeypatch.setattr(ww, "RESTART", False)
+    bad = make_result(loss=50)
+    assert [watchdog(5, bad) for _ in range(10)] == [0] * 10
+    log = ww.LOG.read_text()
+    assert log.count("BAD") == 10 and "/3)" not in log and "restart" not in log.lower()
+
+
 # ---------- languages and installer ----------
 def test_every_text_exists_in_both_languages():
     def blanks(text):
@@ -177,25 +186,27 @@ def test_language_choice(monkeypatch, answer, saved, expected):
     assert ww.ask_language() == expected
 
 
-@pytest.mark.parametrize("choice, language, yes, end", [
-    ("1", "en", "y", "Done."), ("2", "es", "s", "Listo.")])
-def test_install(monkeypatch, tmp_path, capsys, choice, language, yes, end):
-    """Whole installation with a fake router and a fake Windows."""
-    class Router:
-        def get_firmware(self):
-            return type("Firmware", (), {"model": "TEST-4G"})
+class Router:
+    """Fake router that accepts the login."""
+    def get_firmware(self):
+        return type("Firmware", (), {"model": "TEST-4G"})
 
-        def logout(self):
-            pass
+    def logout(self):
+        pass
 
+
+@pytest.fixture
+def installer(monkeypatch, tmp_path):
+    """Whole installation with a fake router and a fake Windows. Returns (config, restarts)."""
     restarts = []
-    answers = iter([choice, "HOME", "", "", yes])
     for name, file in (("DATA", ""), ("STATE", "state.json"), ("LOG", "watchdog.log"),
                        ("CONFIG", "config.json"), ("SECRET", "credentials.bin")):
         monkeypatch.setattr(ww, name, tmp_path / file)
-    for name, value in (("LANGUAGE", "en"), ("WIFI_NAME", ""), ("ROUTER", "192.168.1.1")):
+    for name, value in (("LANGUAGE", "en"), ("WIFI_NAME", ""), ("ROUTER", "192.168.1.1"),
+                        ("PORT", 80), ("RESTART", True)):
         monkeypatch.setattr(ww, name, value)
-    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    route = "  0.0.0.0  0.0.0.0  192.168.0.1  192.168.0.50  35\n"
+    monkeypatch.setattr(ww, "output", lambda c: route if c[0] == "route" else "")
     monkeypatch.setattr(ww.getpass, "getpass", lambda prompt: "secret")
     monkeypatch.setattr(ww, "connected_networks", lambda: ["HOME"])
     monkeypatch.setattr(ww, "probe_router", lambda n: (0, 3))
@@ -204,8 +215,70 @@ def test_install(monkeypatch, tmp_path, capsys, choice, language, yes, end):
     monkeypatch.setattr(ww, "dpapi", lambda data, encrypt: data)
     monkeypatch.setattr(ww, "restart_router", lambda: restarts.append(1) or True)
     monkeypatch.setattr(ww, "create_task", lambda: "TASK_OK")
-    ww.install()
-    assert json.loads((tmp_path / "config.json").read_text()) == {
-        "language": language, "wifi_name": "HOME", "router_ip": "192.168.1.1"}
+
+    def run(*answers):
+        replies = iter(answers)
+        monkeypatch.setattr("builtins.input", lambda prompt: next(replies))
+        ww.install()
+        assert next(replies, "all used") == "all used"
+        return json.loads((tmp_path / "config.json").read_text()), restarts
+    return run
+
+
+@pytest.mark.parametrize("choice, language, yes, end", [
+    ("1", "en", "y", "Done."), ("2", "es", "s", "Listo.")])
+def test_install(installer, capsys, choice, language, yes, end):
+    config, restarts = installer(choice, "HOME", "1", "", "", yes)
+    # without a saved address, it suggests the gateway
+    assert config == {"language": language, "wifi_name": "HOME", "router_ip": "192.168.0.1",
+                      "router_port": 80, "restart": True}
     assert restarts == [1]
+    assert json.loads(ww.SECRET.read_bytes())["client"] == ww.CLIENTS[0]
     assert end in capsys.readouterr().out
+
+
+def test_install_only_monitor(installer, monkeypatch):
+    """No password, no restart, and it accepts routers that only answer on port 443."""
+    monkeypatch.setattr(ww, "probe_router", lambda n: (100, None) if ww.PORT == 80 else (0, 3))
+    ww.SECRET.write_bytes(b"old password")
+    config, restarts = installer("1", "", "2", "192.168.5.1")
+    assert (config["restart"], config["router_port"], config["router_ip"]) == (False, 443, "192.168.5.1")
+    assert restarts == [] and not ww.SECRET.exists()
+
+
+def fake_library(monkeypatch, get_client):
+    provider = type("TplinkRouterProvider", (), {"get_client": staticmethod(get_client)})
+    module = type(sys)("tplinkrouterc6u")
+    module.TplinkRouterProvider = provider
+    monkeypatch.setitem(sys.modules, "tplinkrouterc6u", module)
+    monkeypatch.setattr(ww.time, "sleep", lambda s: None)
+
+
+def test_other_models_are_detected(monkeypatch):
+    def connect(client, user, password):
+        if client != "Router":
+            raise OSError("not this one")
+        return Router()
+    monkeypatch.setattr(ww, "connect", connect)
+    fake_library(monkeypatch, lambda *a, **k: Router())
+    assert ww.find_client("admin", "secret") == "Router"
+
+
+def test_unsupported_router(monkeypatch):
+    def fail(*a, **k):
+        raise OSError("not supported")
+    monkeypatch.setattr(ww, "connect", fail)
+    fake_library(monkeypatch, fail)
+    assert ww.find_client("admin", "secret") is None
+
+
+def test_wrong_password_stops_trying(monkeypatch):
+    tried = []
+
+    def connect(client, user, password):
+        tried.append(client)
+        raise OSError("Wrong password")
+    monkeypatch.setattr(ww, "connect", connect)
+    with pytest.raises(SystemExit):
+        ww.find_client("admin", "bad")
+    assert len(tried) == 1

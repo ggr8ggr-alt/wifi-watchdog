@@ -2,11 +2,27 @@
 
 [English](../en/user-guide.md) · **Español**
 
-Comprueba la conexión a Internet cuando el ordenador usa la Wi-Fi configurada y reinicia el router 4G Mercusys si está degradada.
+Comprueba la conexión a Internet cuando el ordenador usa la Wi-Fi configurada y, si quieres, reinicia el router cuando está degradada.
+
+## Qué routers sirven
+
+| Router | Qué puede hacer |
+|---|---|
+| TP-Link o Mercusys de la [lista de la librería](https://pypi.org/project/tplinkrouterc6u/) | Vigilar y reiniciar |
+| Cualquier otro | Solo vigilar y apuntar |
+
+Está probado con un Mercusys 4G. Los demás modelos dependen de la librería y no se han podido probar aquí: haz la prueba de reinicio que ofrece el instalador.
 
 ## Instalación
 
-Conéctate a la Wi-Fi que quieres vigilar y abre `install.cmd`. Primero eliges el idioma: 1 para inglés, 2 para español. Después te pregunta el nombre de la Wi-Fi, la dirección del router y su contraseña. En las dos primeras propone un valor: si es correcto, basta con pulsar Intro.
+Conéctate a la Wi-Fi que quieres vigilar y abre `install.cmd`. Primero eliges el idioma: 1 para inglés, 2 para español. Después te pregunta:
+
+1. El nombre de la Wi-Fi.
+2. Qué debe hacer: 1 para vigilar y reiniciar, 2 para solo vigilar.
+3. La dirección del router. Si tienes un sistema Wi-Fi en malla aparte, pon la del router que da Internet, no la de la malla.
+4. Si has elegido reiniciar, el usuario y la contraseña local del router. No sirve la cuenta de TP-Link o Mercusys. Algunos modelos usan `user` en lugar de `admin`.
+
+Cuando propone un valor correcto, basta con pulsar Intro. Si el router no es de los modelos 4G habituales, prueba todos los que conoce la librería y puede tardar unos minutos. Son varios intentos de acceso, y algunos routers se bloquean un rato si la contraseña es incorrecta.
 
 El idioma se aplica al instalador y a `status.cmd`. El registro se escribe siempre en inglés; más abajo se explica cada línea. Para cambiar de idioma, ejecuta otra vez `install.cmd`.
 
@@ -35,7 +51,7 @@ Para salir, pulsa Ctrl + C o cierra la ventana; la vigilancia sigue funcionando.
 | Texto | Significado |
 |---|---|
 | `GOOD` (bien) | Conexión dentro de los límites. «Network in use» (red en uso) indica que había una descarga en marcha y no se valoraron latencia ni velocidad. |
-| `BAD (1/3)` (mal) | Sin Internet o por encima de algún límite. El número indica cuántas pruebas malas seguidas van. |
+| `BAD (1/3)` (mal) | Sin Internet o por encima de algún límite. El número indica cuántas pruebas malas seguidas van; no aparece si solo se vigila. |
 | `IGNORE` (ignorar) | El router apenas responde. El final de la línea ayuda a saber en qué tramo está el problema. No suma ni borra fallos. |
 | `RESTART under way` (reinicio en marcha) | Se ha reiniciado el router y se ha comprobado que dejó de responder. |
 | `NOT restarting` / `Not restarting` (no se reinicia) | No se reinició; la línea explica el motivo. |
@@ -65,7 +81,7 @@ Si el ordenador no está en la Wi-Fi configurada, o está apagado, suspendido o 
 
 1. El Programador de tareas de Windows lo lanza cada 5 minutos, sin ventana. No hay que abrir nada al encender el ordenador.
 2. Mide la pérdida de paquetes y la latencia. La velocidad se mide cada 30 minutos, o en cada prueba mientras haya fallos.
-3. Con 3 pruebas malas seguidas (unos 10-15 minutos), reinicia el router.
+3. Con 3 pruebas malas seguidas (unos 10-15 minutos), reinicia el router. Si elegiste solo vigilar, no lo reinicia nunca.
 4. Después espera 10 minutos antes de volver a medir.
 
 El reinicio corta Internet unos minutos a todos los que usan el router.
@@ -111,6 +127,6 @@ La contraseña del router se guarda cifrada con tu usuario de Windows, junto a l
 | Qué ves | Qué hacer |
 |---|---|
 | No aparecen líneas nuevas | Comprueba que estás en la Wi-Fi configurada y que la tarea `wifi-watchdog` está habilitada. Tras un reinicio, espera 15 minutos. |
-| «Could not log in to the router» o «No he podido entrar en el router» | Cierra la página del router si está abierta. Si has cambiado la contraseña, ejecuta `install.cmd`. |
+| «Could not log in to the router» o «No he podido entrar en el router» | Si es al instalar, puede que el router no sea compatible: elige solo vigilar. Cierra la página del router si está abierta. Si has cambiado la contraseña, ejecuta `install.cmd`. |
 | «Is not the router from the installation» (no es el router de la instalación) | Si has cambiado de router o se ha actualizado, ejecuta `install.cmd`. |
 | Reinicia demasiado | Sube `MAX_LATENCY` o `FAILURES_BEFORE_RESTART`, o baja `MIN_SPEED`. |

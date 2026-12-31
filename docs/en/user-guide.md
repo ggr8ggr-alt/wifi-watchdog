@@ -2,11 +2,27 @@
 
 **English** · [Español](../es/guia-de-uso.md)
 
-Checks the Internet connection while the PC is on the configured Wi-Fi and restarts the Mercusys 4G router if quality degrades.
+Checks the Internet connection while the PC is on the configured Wi-Fi and, if you want, restarts the router when quality degrades.
+
+## Which routers work
+
+| Router | What it can do |
+|---|---|
+| TP-Link or Mercusys on the [library's list](https://pypi.org/project/tplinkrouterc6u/) | Monitor and restart |
+| Any other | Only monitor and log |
+
+It is tested with a Mercusys 4G router. Other models depend on the library and could not be tested here: run the restart test offered by the installer.
 
 ## Installation
 
-Connect to the Wi-Fi you want to monitor and open `install.cmd`. First choose the language: 1 for English, 2 for Spanish. It then asks for the Wi-Fi name, the router address and the router password. It suggests a value for the first two: if it is right, just press Enter.
+Connect to the Wi-Fi you want to monitor and open `install.cmd`. First choose the language: 1 for English, 2 for Spanish. It then asks for:
+
+1. The Wi-Fi name.
+2. What to do: 1 to monitor and restart, 2 to only monitor.
+3. The router address. If you have a separate mesh Wi-Fi system, enter the address of the router that provides the Internet, not the mesh.
+4. If you chose to restart, the router's user name and local password. A TP-Link or Mercusys account doesn't work. Some models use `user` instead of `admin`.
+
+When it suggests the right value, just press Enter. If the router is not one of the usual 4G models, it tries all the ones the library knows, which can take a few minutes. That means several login attempts, and some routers lock for a while if the password is wrong.
 
 The language applies to the installer and to `status.cmd`. The log is always written in English. To change the language, run `install.cmd` again.
 
@@ -35,7 +51,7 @@ To exit, press Ctrl + C or close the window; monitoring keeps running.
 | Text | Meaning |
 |---|---|
 | `GOOD` | Connection within the limits. "Network in use" means a download was running, so latency and speed were not evaluated. |
-| `BAD (1/3)` | No Internet, or some limit was exceeded. The number shows how many checks in a row have failed. |
+| `BAD (1/3)` | No Internet, or some limit was exceeded. The number shows how many checks in a row have failed; it is not shown when only monitoring. |
 | `IGNORE` | The router barely answers. The end of the line helps to tell which section has the problem. It neither adds nor clears failures. |
 | `RESTART under way` | The router was restarted, and the program verified that it stopped answering. |
 | `NOT restarting` / `Not restarting` | No restart took place; the line explains why. |
@@ -65,7 +81,7 @@ If the PC is not on the configured Wi-Fi, or is off, asleep or not logged in, no
 
 1. The Windows Task Scheduler runs it every 5 minutes, with no window. There is nothing to open when you turn on the PC.
 2. It measures packet loss and latency. Speed is measured every 30 minutes, or on every check while there are failures.
-3. After 3 failed checks in a row (about 10-15 minutes), it restarts the router.
+3. After 3 failed checks in a row (about 10-15 minutes), it restarts the router. If you chose to only monitor, it never does.
 4. It then waits 10 minutes before measuring again.
 
 A restart cuts off the Internet for a few minutes for everyone using the router.
@@ -111,6 +127,6 @@ Useful before an important video call. Open Task Scheduler, go to "Task Schedule
 | What you see | What to do |
 |---|---|
 | No new lines appear | Check that you are on the configured Wi-Fi and that the `wifi-watchdog` task is enabled. After a restart, wait 15 minutes. |
-| "Could not log in to the router" | Close the router's web page if it is open. If you changed the password, run `install.cmd`. |
+| "Could not log in to the router" | If it happens while installing, the router may not be supported: choose to only monitor. Close the router's web page if it is open. If you changed the password, run `install.cmd`. |
 | "Is not the router from the installation" | If you replaced the router or it was updated, run `install.cmd`. |
 | It restarts too often | Raise `MAX_LATENCY` or `FAILURES_BEFORE_RESTART`, or lower `MIN_SPEED`. |

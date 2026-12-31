@@ -1,4 +1,4 @@
-"""Monitors the home internet connection and restarts the Mercusys router when it degrades.
+"""Monitors the home internet connection and restarts the router when it degrades.
 
   wifi_watchdog.py install   asks for the language, the Wi-Fi and the password, and creates the task
   wifi_watchdog.py status    takes one measurement and shows it, without restarting anything
@@ -58,7 +58,9 @@ def save_json(path, data):
 
 WIFI_NAME = read_json(CONFIG).get("wifi_name", "")
 ROUTER = read_json(CONFIG).get("router_ip", "192.168.1.1")
+PORT = read_json(CONFIG).get("router_port", 80)
 LANGUAGE = read_json(CONFIG).get("language", "en")
+RESTART = read_json(CONFIG).get("restart", True)   # False = only monitor
 
 
 def msg(key, **values):
@@ -135,7 +137,7 @@ def probe_router(n):
             time.sleep(0.3)
         t = time.monotonic()
         try:
-            socket.create_connection((ROUTER, 80), timeout=2).close()
+            socket.create_connection((ROUTER, PORT), timeout=2).close()
             ms.append((time.monotonic() - t) * 1000)
         except OSError:
             pass
@@ -307,6 +309,38 @@ def connect(client, user, password):
     return r
 
 
+def find_client(user, password):
+    """Name of the library client that can log in to this router, or None."""
+    for client in CLIENTS:
+        try:
+            show_model(connect(client, user, password))
+            return client
+        except Exception as e:
+            print(f"  {client}: {type(e).__name__}: {str(e)[:150]}")
+            if "wrong password" in str(e).lower():
+                sys.exit(msg("wrong_password"))
+            time.sleep(2)
+    print(msg("trying_more"))
+    try:
+        from tplinkrouterc6u import TplinkRouterProvider
+        found = TplinkRouterProvider.get_client(f"http://{ROUTER}", password, user, timeout=15)
+        disconnect(found)
+        client = type(found).__name__
+        # logs in again exactly as restart_router() will do
+        show_model(connect(client, user, password))
+        return client
+    except Exception as e:
+        print(f"  {type(e).__name__}: {str(e)[:150]}")
+        return None
+
+
+def show_model(r):
+    try:
+        print(msg("connected", model=r.get_firmware().model or "router"))
+    finally:
+        disconnect(r)
+
+
 def disconnect(r):
     try:
         r.logout()
@@ -358,11 +392,11 @@ def check():
     verdict, reason = evaluate(r)
     failures = {"bad": failures + 1, "good": 0, "ignore": failures}[verdict]
     log(f"{verdict.upper():8}{reason}"
-        + (f"  ({failures}/{FAILURES_BEFORE_RESTART})" if verdict == "bad" else "")
+        + (f"  ({failures}/{FAILURES_BEFORE_RESTART})" if verdict == "bad" and RESTART else "")
         + home_details(r))
     s = {"failures": failures, "attempts": attempts, "last_check": now,
          "last_speed": now if r["mbps"] is not None else s.get("last_speed", 0)}
-    if verdict == "bad" and failures >= FAILURES_BEFORE_RESTART:
+    if RESTART and verdict == "bad" and failures >= FAILURES_BEFORE_RESTART:
         if len(attempts) >= MAX_RESTARTS_PER_DAY:
             log("Not restarting: maximum attempts in 24 hours reached")
         elif attempts and now - attempts[-1] < HOURS_BETWEEN_RESTARTS * 3600:
@@ -395,8 +429,33 @@ def ask_language():
     return "es" if (answer or default) == "2" else "en"
 
 
+def ask_restart_mode():
+    default = "1" if RESTART else "2"
+    return (input(msg("ask_mode", default=default)).strip() or default) != "2"
+
+
+def install_restart(settings):
+    """Asks for the router password, checks it and offers to test the restart."""
+    identity = router_identity()
+    if not (identity["mac"] or identity["web"]):
+        sys.exit(msg("no_identity"))
+    print(msg("close_page"))
+    user = input(msg("ask_user")).strip() or "admin"
+    password = getpass.getpass(msg("ask_password"))
+    client = find_client(user, password)
+    if not client:
+        sys.exit(msg("no_login"))
+    save_json(CONFIG, settings)
+    SECRET.write_bytes(dpapi(json.dumps(
+        {"client": client, "user": user, "password": password, "id": identity}).encode(), True))
+    if input(msg("ask_restart")).strip().lower() in ("y", "yes", "s", "si", "sí"):
+        save_json(STATE, {"attempts": [time.time()]})
+        if not restart_router():
+            sys.exit(msg("test_failed"))
+
+
 def install():
-    global LANGUAGE, WIFI_NAME, ROUTER
+    global LANGUAGE, WIFI_NAME, ROUTER, PORT, RESTART
     LANGUAGE = ask_language()
     networks = connected_networks()
     if not networks:
@@ -405,39 +464,27 @@ def install():
     WIFI_NAME = input(msg("ask_wifi", default=default)).strip() or default
     if not on_network():
         sys.exit(msg("wrong_wifi", wifi=WIFI_NAME))
-    ROUTER = input(msg("ask_router", default=ROUTER)).strip() or ROUTER
-    if probe_router(3)[0] == 100:
+    RESTART = ask_restart_mode()
+    default = (read_json(CONFIG).get("router_ip")
+               or read_gateway(output(["route", "print", "-4"])) or ROUTER)
+    ROUTER = input(msg("ask_router", default=default)).strip() or default
+    # some routers only offer a secure web page (443); the restart needs port 80
+    for PORT in (80,) if RESTART else (80, 443):
+        if probe_router(3)[0] < 100:
+            break
+    else:
         print(msg("no_router", router=ROUTER))
         print(powershell("Get-NetIPConfiguration | ForEach-Object { $_.InterfaceAlias + "
                          f"'  IP: ' + $_.IPv4Address.IPAddress + '  {msg('gateway')}: ' "
                          "+ $_.IPv4DefaultGateway.NextHop }"))
         sys.exit(msg("check_address"))
-    identity = router_identity()
-    if not (identity["mac"] or identity["web"]):
-        sys.exit(msg("no_identity"))
-    print(msg("close_page"))
-    user = input(msg("ask_user")).strip() or "admin"
-    password = getpass.getpass(msg("ask_password"))
-    for client in CLIENTS:
-        try:
-            r = connect(client, user, password)
-            print(msg("connected", model=r.get_firmware().model or "router"))
-            disconnect(r)
-            break
-        except Exception as e:
-            print(f"  {client}: {type(e).__name__}: {str(e)[:150]}")
-            if "wrong password" in str(e).lower():
-                sys.exit(msg("wrong_password"))
-            time.sleep(2)
+    settings = {"language": LANGUAGE, "wifi_name": WIFI_NAME, "router_ip": ROUTER,
+                "router_port": PORT, "restart": RESTART}
+    if RESTART:
+        install_restart(settings)
     else:
-        sys.exit(msg("no_login"))
-    save_json(CONFIG, {"language": LANGUAGE, "wifi_name": WIFI_NAME, "router_ip": ROUTER})
-    SECRET.write_bytes(dpapi(json.dumps(
-        {"client": client, "user": user, "password": password, "id": identity}).encode(), True))
-    if input(msg("ask_restart")).strip().lower() in ("y", "yes", "s", "si", "sí"):
-        save_json(STATE, {"attempts": [time.time()]})
-        if not restart_router():
-            sys.exit(msg("test_failed"))
+        save_json(CONFIG, settings)
+        SECRET.unlink(missing_ok=True)   # the password is not needed
     res = create_task()
     if "TASK_OK" not in res:
         sys.exit(msg("task_failed") + "\n" + res)
