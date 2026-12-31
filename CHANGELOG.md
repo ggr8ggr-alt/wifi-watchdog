@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4 (2026-12-31)
+
+- The installer detects other TP-Link and Mercusys routers supported by the library, not only the 4G models.
+- New monitor-only mode for routers of any brand: no password and no restarts.
+- The installer suggests the gateway as the router address.
+
 ## v1.3 (2026-12-30)
 
 - Each log line shows the Wi-Fi band (2.4, 5 or 6 GHz) and the response time of the gateway and the router, to tell a home Wi-Fi problem from a line problem.

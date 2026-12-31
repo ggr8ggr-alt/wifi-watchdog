@@ -2,9 +2,9 @@
 
 **English** · [Español](#español)
 
-Python tool that monitors a home internet connection and automatically restarts the 4G router when quality degrades.
+Python tool that monitors a home internet connection and automatically restarts the router when quality degrades.
 
-Personal project for my home network, running on Windows.
+Personal project, designed and tested by me on my home network and developed with Claude Code. It runs on Windows.
 
 ### What it does
 
@@ -20,11 +20,18 @@ If the PC itself is using the network, latency and speed are not evaluated, beca
 
 ### How to run it
 
-Requires Windows, Python 3.10 or later and a Mercusys router supported by [`tplinkrouterc6u`](https://pypi.org/project/tplinkrouterc6u/).
+Requires Windows and Python 3.10 or later.
+
+| Router | What it can do |
+|---|---|
+| TP-Link or Mercusys supported by [`tplinkrouterc6u`](https://pypi.org/project/tplinkrouterc6u/) | Monitor and restart |
+| Any other | Only monitor and log |
+
+Tested with a Mercusys 4G router. The other models depend on the library and have not been tested here.
 
 | File | Purpose |
 |---|---|
-| `install.cmd` | Lets you choose English or Spanish, asks for the Wi-Fi, the router and its password, checks them and creates the scheduled task |
+| `install.cmd` | Lets you choose English or Spanish, asks for the Wi-Fi, the router and, to restart it, its password, checks them and creates the scheduled task |
 | `status.cmd` | Measures now, without restarting anything, and shows the log |
 | `uninstall.cmd` | Removes the task, the settings, the saved password and the log |
 
@@ -59,15 +66,15 @@ They cover the decision logic and the installer in both languages, without touch
 
 ### Next steps
 
-- Cut power to the router with a Shelly smart plug, keeping the software restart as a fallback.
+- Cut power to the router with a Shelly smart plug, which will make the restart work with any brand.
 
 ---
 
 ## Español
 
-Vigila la conexión de casa y reinicia el router 4G Mercusys cuando va mal.
+Vigila la conexión de casa y reinicia el router cuando va mal.
 
-Proyecto personal para la red de casa, en Windows. El código y el registro están en inglés; el instalador, en inglés o español.
+Proyecto personal, diseñado y probado por mí en la red de casa y desarrollado con Claude Code. Funciona en Windows. El código y el registro están en inglés; el instalador, en inglés o español.
 
 ### Qué hace
 
@@ -85,9 +92,16 @@ Si el PC está usando la red, no valora la latencia ni la velocidad, porque las 
 
 Necesita Windows y Python 3.10 o superior.
 
+| Router | Qué puede hacer |
+|---|---|
+| TP-Link o Mercusys compatible con [`tplinkrouterc6u`](https://pypi.org/project/tplinkrouterc6u/) | Vigilar y reiniciar |
+| Cualquier otro | Solo vigilar y apuntar |
+
+Probado con un Mercusys 4G. Los demás modelos dependen de la librería y no se han probado aquí.
+
 | Archivo | Para qué |
 |---|---|
-| `install.cmd` | Permite elegir español o inglés, pregunta la Wi-Fi, el router y su contraseña, los comprueba y crea la tarea |
+| `install.cmd` | Permite elegir español o inglés, pregunta la Wi-Fi, el router y, para reiniciarlo, su contraseña, los comprueba y crea la tarea |
 | `status.cmd` | Mide ahora, sin reiniciar nada, y enseña el registro |
 | `uninstall.cmd` | Borra la tarea, la configuración, la contraseña guardada y el registro |
 
@@ -122,4 +136,4 @@ python -m pytest
 
 ### Pendiente
 
-- Cortar la corriente del router con un enchufe Shelly y dejar el reinicio por software de reserva.
+- Cortar la corriente del router con un enchufe Shelly, con lo que el reinicio servirá para cualquier marca.

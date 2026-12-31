@@ -37,8 +37,8 @@ flowchart TD
 | Archivo | Quién lo crea y quién lo usa |
 |---|---|
 | `venv` | Un Python propio con la librería `tplinkrouterc6u` 5.49.0, separado del resto del sistema. Lo crea `install.cmd`. |
-| `config.json` | Idioma, nombre de la Wi-Fi y dirección del router. Lo escribe `install()` y se lee al arrancar. No está en el código para no subir datos personales a GitHub. |
-| `credentials.bin` | Usuario, contraseña, tipo de cliente e identidad del router, cifrados. Lo escribe `install()` y lo lee `restart_router()`. |
+| `config.json` | Idioma, nombre de la Wi-Fi, dirección y puerto del router, y si hay que reiniciarlo. Lo escribe `install()` y se lee al arrancar. No está en el código para no subir datos personales a GitHub. |
+| `credentials.bin` | Usuario, contraseña, tipo de cliente e identidad del router, cifrados. No existe si solo se vigila. Lo escribe `install_restart()` y lo lee `restart_router()`. |
 | `state.json` | La memoria entre ejecuciones. Lo usan `check()` e `install()`. |
 | `watchdog.log` | El historial. Lo escribe `log()` y lo muestra `status.cmd`. |
 
@@ -71,8 +71,8 @@ flowchart TD
     D -->|ignorar| D3["Fallos igual y termina"]
     D -->|mal| E["Fallos + 1"]
     E --> F{"¿3 fallos seguidos?"}
-    F -->|no| F2["Guarda y termina"]
-    F -->|sí| G{"¿Lo permiten los límites?"}
+    F -->|"no, o solo vigilar"| F2["Guarda y termina"]
+    F -->|"sí, y reiniciar activado"| G{"¿Lo permiten los límites?"}
     G -->|no| G2["Apunta el motivo"]
     G -->|sí| H["restart_router()"]
 ```
@@ -92,7 +92,7 @@ Detalles que no caben en el esquema:
 | Función | Qué hace |
 |---|---|
 | `connected_networks()`, `on_network()` | Piden a Windows el nombre de la Wi-Fi con `netsh` y lo comparan con el configurado. Si Windows lo oculta, usan el nombre del perfil de red. |
-| `probe_router()` | Intenta abrir una conexión con la web del router (puerto 80) y cuenta fallos y tiempo. |
+| `probe_router()` | Intenta abrir una conexión con la web del router (puerto 80, o 443 si solo se vigila) y cuenta fallos y tiempo. |
 | `pings()`, `read_ping()` | Lanzan los ping a la vez y leen la respuesta. Solo cuentan las líneas con `TTL=`, que son respuestas reales en cualquier idioma. |
 | `read_band()`, `read_gateway()` | Sacan de `netsh` y de `route print` la banda Wi-Fi y la puerta de enlace. No dependen del idioma de Windows. |
 | `network_bytes()` | Lee con `netstat -e` los bytes transferidos, para saber si el ordenador está usando la red. |
@@ -114,6 +114,7 @@ Detalles que no caben en el esquema:
 |---|---|
 | `dpapi()` | Cifra y descifra con DPAPI, el sistema de Windows ligado a tu usuario. |
 | `router_identity()`, `web_signature()`, `is_same_router()` | Reconocen el router por su dirección MAC o, si falta, por el título de su página. Evitan enviar la contraseña a otro aparato con la misma IP. |
+| `find_client()` | Busca cómo hablar con el router: primero los cuatro clientes 4G de `CLIENTS` y después el detector de la librería, que prueba todos sus modelos. |
 | `connect()`, `disconnect()` | Inician y cierran sesión en el router con la librería. |
 | `restart_router()` | Descifra la clave, confirma la identidad, entra, pide el reinicio y espera hasta 90 segundos a que el router deje de responder. Solo entonces lo da por hecho. |
 
@@ -122,7 +123,8 @@ Detalles que no caben en el esquema:
 | Función | Qué hace |
 |---|---|
 | `ask_language()`, `msg()` | Preguntan el idioma y buscan en `messages.py` el texto que toca. El registro no los usa: va siempre en inglés. |
-| `install()` | Pregunta el idioma, la Wi-Fi y el router, los comprueba, pide la contraseña y prueba hasta cuatro tipos de cliente. Guarda el que funciona, ofrece probar el reinicio y crea la tarea. |
+| `install()` | Pregunta el idioma, la Wi-Fi, si hay que reiniciar y la dirección del router; los comprueba, los guarda y crea la tarea. |
+| `install_restart()` | Solo si hay que reiniciar: pide la contraseña, busca el cliente que funciona, lo guarda cifrado y ofrece probar el reinicio. |
 | `create_task()` | Registra la tarea `wifi-watchdog` con PowerShell. También funciona con batería y nunca lanza dos a la vez. |
 | `read_json()`, `save_json()` | Leen y escriben `state.json` y `config.json`. Si falta la memoria o está dañada, se empieza de cero. |
 | `log()` | Añade una línea con fecha al registro y lo renueva al pasar de 1 MB. |
@@ -148,7 +150,7 @@ Los momentos son segundos desde el 1 de enero de 1970, el formato habitual en pr
 - **Valores:** cambia los del bloque `SETTINGS`. Se aplican en la siguiente comprobación, salvo `MINUTES_BETWEEN_CHECKS`, que exige repetir `install.cmd`.
 - **Criterio de «mal»:** está en `evaluate()`.
 - **Cuándo se reinicia:** está al final de `check()`.
-- **Otro router u otra Wi-Fi:** repite `install.cmd`. Si el router no es compatible con ningún tipo de cliente de la lista `CLIENTS`, habría que añadir el suyo.
+- **Otro router u otra Wi-Fi:** repite `install.cmd`. El instalador prueba todos los modelos de la librería. Si ninguno sirve, queda el modo de solo vigilar.
 - **Textos u otro idioma:** están en `messages.py`. Un test comprueba que todos los textos existen en los dos idiomas. Para añadir un tercero, amplía también `ask_language()`.
 - **Probar un cambio sin riesgo:** abre `status.cmd`. Usa `measure()` y `evaluate()`, pero nunca reinicia.
 
