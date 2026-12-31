@@ -33,9 +33,16 @@ Tested with a Mercusys 4G router. The other models depend on the library and hav
 |---|---|
 | `install.cmd` | Lets you choose English or Spanish, asks for the Wi-Fi, the router and, to restart it, its password, checks them and creates the scheduled task |
 | `status.cmd` | Measures now, without restarting anything, and shows the log |
+| `window.cmd` | Opens a window with the current status, the last 24 hours and buttons to check or restart now |
 | `uninstall.cmd` | Removes the task, the settings, the saved password and the log |
 
 Thresholds are set in the `SETTINGS` block of `wifi_watchdog.py`.
+
+### Window
+
+Optional: monitoring goes on when it is closed. The screenshot uses sample data.
+
+![Window with the status, the speed and latency charts and the list of problems](docs/images/window-en.png)
 
 ### Sample output
 
@@ -62,7 +69,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-They cover the decision logic and the installer in both languages, without touching the network or the router.
+They cover the decision logic, the log reader and the installer in both languages, without touching the network or the router.
 
 ### Next steps
 
@@ -103,9 +110,16 @@ Probado con un Mercusys 4G. Los demás modelos dependen de la librería y no se 
 |---|---|
 | `install.cmd` | Permite elegir español o inglés, pregunta la Wi-Fi, el router y, para reiniciarlo, su contraseña, los comprueba y crea la tarea |
 | `status.cmd` | Mide ahora, sin reiniciar nada, y enseña el registro |
+| `window.cmd` | Abre una ventana con el estado, las últimas 24 horas y botones para comprobar o reiniciar en el momento |
 | `uninstall.cmd` | Borra la tarea, la configuración, la contraseña guardada y el registro |
 
 Los límites se cambian en el bloque `SETTINGS` de `wifi_watchdog.py`.
+
+### Ventana
+
+Es opcional: la vigilancia sigue aunque esté cerrada. La captura usa datos de ejemplo.
+
+![Ventana con el estado, las gráficas de velocidad y latencia y la lista de problemas](docs/images/window-es.png)
 
 ### Ejemplo de salida
 

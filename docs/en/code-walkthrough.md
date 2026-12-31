@@ -8,7 +8,7 @@ For readers who are not familiar with Python. No programming knowledge is needed
 
 - Each code block is a piece of the real program, with its line numbers. The table below it explains every line.
 - The numbers in the first column of each table are the line numbers of the block above it.
-- Line numbers match version 1.4. If you add or remove lines, they will no longer match.
+- Line numbers match versions 1.4 and 1.5, where this file is the same. If you add or remove lines, they will no longer match.
 - If you only want the general idea, read "Settings", `evaluate` and `check`. The parts marked as **advanced** can be skipped.
 
 ## The minimum Python you need

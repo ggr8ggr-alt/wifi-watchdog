@@ -26,6 +26,20 @@ Cuando propone un valor correcto, basta con pulsar Intro. Si el router no es de 
 
 El idioma se aplica al instalador y a `status.cmd`. El registro se escribe siempre en inglés; más abajo se explica cada línea. Para cambiar de idioma, ejecuta otra vez `install.cmd`.
 
+## Ventana
+
+Abre `window.cmd`. Es opcional: la vigilancia sigue aunque la cierres.
+
+![Ventana con datos de ejemplo](../images/window-es.png)
+
+- **Estado:** cómo va la conexión según la última comprobación. «Sin comprobaciones recientes» indica que no hay ninguna en los últimos 15 minutos.
+- **Gráficas:** velocidad y latencia de las últimas 24 horas. Pasa el ratón por encima para ver cada medida. Los huecos son ratos sin medir, y la línea discontinua, un reinicio.
+- **Problemas y reinicios:** las líneas del registro que no son `GOOD`, en inglés, como en el archivo.
+- **Comprobar ahora:** mide en el momento, sin reiniciar ni apuntarlo en el registro.
+- **Reiniciar router:** pide confirmación y reinicia sin esperar a los 3 fallos. Cuenta para los límites de reinicio, y hay que esperar 10 minutos entre uno y otro. No aparece si elegiste solo vigilar.
+
+Se actualiza sola cada 30 segundos.
+
 ## Dónde revisar los registros
 
 Cada comprobación automática, reinicio y error se apunta en este archivo, que se abre con el Bloc de notas:
@@ -112,9 +126,11 @@ Están al principio de `wifi_watchdog.py`.
 |---|---|
 | `install.cmd` | Instala, o repite la instalación. Úsalo si cambias la contraseña del router, el nombre de la Wi-Fi o el router, o si mueves la carpeta. |
 | `status.cmd` | Test al momento y últimas comprobaciones. |
+| `window.cmd` | Abre la ventana con el estado y las gráficas. |
 | `uninstall.cmd` | Borra la tarea, la configuración, la contraseña guardada y los registros. Copia antes el registro si quieres conservarlo. |
 | `wifi_watchdog.py` | El programa y sus ajustes. |
 | `messages.py` | Los textos en inglés y español. |
+| `window.py`, `log_reader.py` | La ventana y el lector del registro. |
 
 La contraseña del router se guarda cifrada con tu usuario de Windows, junto a los registros. El idioma, el nombre de la Wi-Fi y la dirección del router están en `config.json`, en esa misma carpeta.
 
