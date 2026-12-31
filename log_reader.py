@@ -20,7 +20,23 @@ def find_band(text):
 
 def parse_line(line):
     """Turns a line of the log (without its date) into a dictionary."""
-    raise NotImplementedError
+    parts = line.split("|")
+    text = parts[0]
+    text = text.strip()
+    words = text.split()
+    kind = words[0]
+    latency = find_number("latency", text)
+    loss = find_number("loss", text)
+    download = find_number("download", text)
+    band = find_band(line)
+    return {
+        "kind": kind,
+        "text": text,
+        "loss": loss,
+        "latency": latency,
+        "download": download,
+        "band": band,
+    }
 
 
 def read_log(paths, since):
