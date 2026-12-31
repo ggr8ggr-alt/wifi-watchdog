@@ -30,6 +30,8 @@ The language applies to the installer and to `status.cmd`. The log is always wri
 
 Open `window.cmd`. It is optional: monitoring goes on if you close it.
 
+![Window with sample data](../images/window-en.png)
+
 - **Status:** how the connection is doing, according to the last check. "No recent checks" means there were none in the last 15 minutes.
 - **Charts:** speed and latency over the last 24 hours. Move the mouse over them to see each measurement. Gaps are periods without measurements, and the dashed line is a restart.
 - **Problems and restarts:** the log lines that are not `GOOD`.

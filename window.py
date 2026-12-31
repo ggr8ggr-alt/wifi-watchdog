@@ -165,6 +165,7 @@ class Window:
         root.configure(bg=BACKGROUND)
         root.geometry(f"{self.px(780)}x{self.px(720)}")
         root.minsize(self.px(640), self.px(600))
+        ttk.Style(root).configure("TButton", padding=(self.px(10), self.px(4)))
         self.create_status()
         self.create_values()
         self.speed = Chart(root, msg("win_speed_chart"), " Mbps", 1, "download", 45, self.scale)
@@ -217,14 +218,21 @@ class Window:
         frame.pack(fill="both", expand=True, padx=self.px(16), pady=(0, self.px(16)))
         self.label(frame, 10, bold=True, text=msg("win_events")).pack(
             fill="x", padx=self.px(12), pady=self.px(6))
-        bar = ttk.Scrollbar(frame)
-        bar.pack(side="right", fill="y")
+        self.bar = ttk.Scrollbar(frame)
         self.events = tk.Text(frame, bg=PANEL, fg=TEXT, font=("Segoe UI", 9), relief="flat",
-                              height=4, wrap="word", padx=self.px(12), yscrollcommand=bar.set,
+                              height=4, wrap="word", padx=self.px(12), yscrollcommand=self.move_bar,
                               state="disabled", spacing3=self.px(3), highlightthickness=0,
                               tabs=self.px(90), cursor="arrow")
-        self.events.pack(fill="both", expand=True)
-        bar.config(command=self.events.yview)
+        self.events.pack(side="left", fill="both", expand=True)
+        self.bar.config(command=self.events.yview)
+
+    def move_bar(self, first, last):
+        """Shows the scroll bar only when the list does not fit."""
+        self.bar.set(first, last)
+        if float(first) <= 0 and float(last) >= 1:
+            self.bar.pack_forget()
+        else:
+            self.bar.pack(side="right", fill="y", before=self.events)
 
     def refresh(self):
         """Reads the log again and repeats itself every 30 seconds."""

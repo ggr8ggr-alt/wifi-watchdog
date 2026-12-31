@@ -30,6 +30,8 @@ El idioma se aplica al instalador y a `status.cmd`. El registro se escribe siemp
 
 Abre `window.cmd`. Es opcional: la vigilancia sigue aunque la cierres.
 
+![Ventana con datos de ejemplo](../images/window-es.png)
+
 - **Estado:** cómo va la conexión según la última comprobación. «Sin comprobaciones recientes» indica que no hay ninguna en los últimos 15 minutos.
 - **Gráficas:** velocidad y latencia de las últimas 24 horas. Pasa el ratón por encima para ver cada medida. Los huecos son ratos sin medir, y la línea discontinua, un reinicio.
 - **Problemas y reinicios:** las líneas del registro que no son `GOOD`, en inglés, como en el archivo.
