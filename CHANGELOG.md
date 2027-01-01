@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.2 (2027-01-01)
+
+- When the network is in use, the window keeps the last latency and packet loss instead of leaving them blank.
+- Any value older than the last check shows the time it was measured.
+
 ## v1.5.1 (2027-01-01)
 
 - The window explains why latency and packet loss are blank when the network is in use.

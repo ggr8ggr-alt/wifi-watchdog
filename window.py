@@ -11,7 +11,8 @@ from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
 
 import wifi_watchdog as ww
-from log_reader import current_status, find_number, last_check, parse_line, read_log
+from log_reader import (current_status, find_number, last_check, last_measured, parse_line,
+                        read_log)
 from wifi_watchdog import msg
 
 HOURS = 24
@@ -256,17 +257,20 @@ class Window:
         if self.manual:     # the result of "Check now" counts until the task writes a newer one
             entries = sorted(entries + [self.manual], key=lambda e: e["time"])
         self.show_status(current_status(entries, now), last_check(entries))
-        downloads = [e for e in entries if e["download"] is not None]
-        check = last_check(entries) or {"latency": None, "loss": None, "band": None}
-        speed = downloads[-1]["download"] if downloads else None
-        self.values["download"].config(text=number(speed, " Mbps", 1))
-        # the speed is measured less often than the rest, so it shows its own time
-        measured = f" ({downloads[-1]['time']:%H:%M})" if downloads else ""
-        self.names["download"].config(text=msg("win_download") + measured)
-        self.values["latency"].config(text=number(check["latency"], " ms"))
-        self.values["loss"].config(text=number(check["loss"], " %"))
-        band = check["band"] or "–"
+        check = last_check(entries)
+        self.show_value("download", last_measured(entries, "download"), check, " Mbps", 1)
+        # without internet, an old latency would be misleading: only a good check keeps the last one
+        for name, unit in (("latency", " ms"), ("loss", " %")):
+            keep = check and check["kind"] == "GOOD"
+            self.show_value(name, last_measured(entries, name) if keep else check, check, unit)
+        band = (check["band"] if check else None) or "–"
         self.values["band"].config(text=band.replace(".", ",") if ww.LANGUAGE == "es" else band)
+
+    def show_value(self, name, entry, check, unit, decimals=0):
+        """Writes a value and, if it is older than the last check, the time it was measured."""
+        self.values[name].config(text=number(entry[name] if entry else None, unit, decimals))
+        old = entry is not None and entry is not check
+        self.names[name].config(text=msg("win_" + name) + (f" ({entry['time']:%H:%M})" if old else ""))
 
     def show_status(self, status, check):
         color, symbol = STATUS[status]

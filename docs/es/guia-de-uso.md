@@ -33,8 +33,8 @@ Abre `window.cmd`. Es opcional: la vigilancia sigue aunque la cierres.
 ![Ventana con datos de ejemplo](../images/window-es.png)
 
 - **Estado:** cómo va la conexión según la última comprobación. «Sin comprobaciones recientes» indica que no hay ninguna en los últimos 15 minutos.
-- **Red en uso:** si el ordenador estaba descargando algo, la latencia y la pérdida salen con un guion, porque no se valoran. No es un fallo.
-- **Bajada:** la última medida de velocidad, con su hora. Se mide cada 30 minutos, menos a menudo que el resto.
+- **Red en uso:** si el ordenador estaba descargando algo, no se valoran la latencia ni la velocidad, y se enseñan las últimas que se midieron. No es un fallo.
+- **Valores con hora,** como «Bajada (12:39)»: son anteriores a la última comprobación. La velocidad se mide cada 30 minutos, menos a menudo que el resto.
 - **Gráficas:** velocidad y latencia de las últimas 24 horas. Pasa el ratón por encima para ver cada medida. Los huecos son ratos sin medir, y la línea discontinua, un reinicio.
 - **Problemas y reinicios:** las líneas del registro que no son `GOOD`, en inglés, como en el archivo.
 - **Comprobar ahora:** mide en el momento, sin reiniciar ni apuntarlo en el registro.
