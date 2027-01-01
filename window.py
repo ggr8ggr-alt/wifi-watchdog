@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
 
 import wifi_watchdog as ww
-from log_reader import current_status, last_check, parse_line, read_log
+from log_reader import current_status, find_number, last_check, parse_line, read_log
 from wifi_watchdog import msg
 
 HOURS = 24
@@ -31,6 +31,12 @@ def number(value, unit, decimals=0):
         return "–"
     text = f"{value:.{decimals}f}"
     return (text.replace(".", ",") if ww.LANGUAGE == "es" else text) + unit
+
+
+def in_use_note(check):
+    """Explains why there is no latency or loss when the PC itself was using the network."""
+    traffic = find_number("in use at", check["text"]) if check else None
+    return "" if traffic is None else " " + msg("win_in_use", speed=number(traffic, " Mbps", 1))
 
 
 # ---------- actions (they run in a second thread, so that the window does not freeze) ----------
@@ -204,12 +210,13 @@ class Window:
     def create_values(self):
         frame = tk.Frame(self.root, bg=BACKGROUND)
         frame.pack(fill="x", padx=self.px(16), pady=(0, self.px(10)))
-        self.values = {}
+        self.values, self.names = {}, {}
         for i, name in enumerate(("download", "latency", "loss", "band")):
             box = tk.Frame(frame, bg=PANEL, padx=self.px(12), pady=self.px(8))
             box.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else self.px(10), 0))
             frame.columnconfigure(i, weight=1, uniform="values")
-            self.label(box, 9, SOFT_TEXT, text=msg("win_" + name)).pack(fill="x")
+            self.names[name] = self.label(box, 9, SOFT_TEXT, text=msg("win_" + name))
+            self.names[name].pack(fill="x")
             self.values[name] = self.label(box, 15, bold=True)
             self.values[name].pack(fill="x")
 
@@ -253,6 +260,9 @@ class Window:
         check = last_check(entries) or {"latency": None, "loss": None, "band": None}
         speed = downloads[-1]["download"] if downloads else None
         self.values["download"].config(text=number(speed, " Mbps", 1))
+        # the speed is measured less often than the rest, so it shows its own time
+        measured = f" ({downloads[-1]['time']:%H:%M})" if downloads else ""
+        self.names["download"].config(text=msg("win_download") + measured)
         self.values["latency"].config(text=number(check["latency"], " ms"))
         self.values["loss"].config(text=number(check["loss"], " %"))
         band = check["band"] or "–"
@@ -269,7 +279,8 @@ class Window:
         if str(self.check_button["state"]) == "disabled":
             return      # an action is running: its message stays
         moment = f"{check['time']:%H:%M}" if check else "–"
-        self.detail_text.config(text=msg("win_detail_" + status, time=moment))
+        note = in_use_note(check) if status == "good" else ""
+        self.detail_text.config(text=msg("win_detail_" + status, time=moment) + note)
 
     def show_events(self, entries):
         lines = [f"{e['time']:%d/%m %H:%M}\t{' '.join(e['text'].split())}"
@@ -309,7 +320,7 @@ class Window:
         self.manual = entry or self.manual
         self.set_buttons("normal")
         self.show()
-        self.detail_text.config(text=message)
+        self.detail_text.config(text=message + in_use_note(entry))
 
     def set_buttons(self, state):
         self.check_button.config(state=state)
