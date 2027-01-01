@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.1 (2027-01-01)
+
+- The window explains why latency and packet loss are blank when the network is in use.
+- The download speed shows the time it was measured.
+
 ## v1.5 (2026-12-31)
 
 - New optional window (`window.cmd`): current status, speed and latency charts of the last 24 hours, problems and restarts.
