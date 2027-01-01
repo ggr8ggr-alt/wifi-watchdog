@@ -33,8 +33,8 @@ Open `window.cmd`. It is optional: monitoring goes on if you close it.
 ![Window with sample data](../images/window-en.png)
 
 - **Status:** how the connection is doing, according to the last check. "No recent checks" means there were none in the last 15 minutes.
-- **Network in use:** if the computer was downloading something, latency and packet loss show a dash, because they are not evaluated. It is not a fault.
-- **Download:** the last speed measurement, with its time. It is taken every 30 minutes, less often than the rest.
+- **Network in use:** if the computer was downloading something, latency and speed are not evaluated, and the last ones measured are shown. It is not a fault.
+- **Values with a time,** such as "Download (12:39)": they are older than the last check. Speed is measured every 30 minutes, less often than the rest.
 - **Charts:** speed and latency over the last 24 hours. Move the mouse over them to see each measurement. Gaps are periods without measurements, and the dashed line is a restart.
 - **Problems and restarts:** the log lines that are not `GOOD`.
 - **Check now:** measures at once, without restarting or writing it in the log.

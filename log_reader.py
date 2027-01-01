@@ -62,6 +62,11 @@ def last_check(entries):
     return next((e for e in reversed(entries) if e["kind"] in CHECKS), None)
 
 
+def last_measured(entries, name):
+    """The most recent entry that has a value, for example "latency"; None if there is none."""
+    return next((e for e in reversed(entries) if e[name] is not None), None)
+
+
 def current_status(entries, now):
     """'good', 'bad', 'ignore', 'restarting' or 'no_data'"""
     check = last_check(entries)

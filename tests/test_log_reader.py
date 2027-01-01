@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from log_reader import current_status, find_number, last_check, parse_line, read_log
+from log_reader import current_status, find_number, last_check, last_measured, parse_line, read_log
 
 HOME = "  | Wi-Fi 5 GHz, gateway 3 ms, router 5 ms"
 NOW = datetime(2026, 12, 30, 20, 20)
@@ -81,3 +81,9 @@ def test_last_check_ignores_warnings():
 def test_find_number_reads_the_traffic_of_a_busy_network():
     assert find_number("in use at", "GOOD    network in use at 11.5 Mbps") == 11.5
     assert find_number("in use at", "GOOD    loss 0%, latency 63 ms") is None
+
+
+def test_last_measured_skips_entries_without_the_value():
+    entries = [{"latency": 60.0}, {"latency": 63.0}, {"latency": None}]
+    assert last_measured(entries, "latency") is entries[1]
+    assert last_measured([{"latency": None}], "latency") is None
